@@ -740,3 +740,13 @@ svg polygon,svg path{stroke-linejoin:round}
 .cert{border:3px double #b84b00;border-radius:14px;padding:26px 18px;text-align:center;background:linear-gradient(180deg,#fffaf3,#fff);color:#1c2430}
 .cert h3{margin:0;font-size:1.6rem;letter-spacing:.04em}.cert .nm{font-size:1.5rem;font-weight:700;margin:12px 0;border-bottom:1px solid #b84b00;display:inline-block;padding:0 18px}
 .cheat h3{margin:12px 0 4px;font-size:.95rem}.cheat ul{margin:0;padding-left:18px}.cheat li{margin:3px 0;font-size:.88rem}
+
+.frows{display:grid;gap:8px;margin:12px 0}
+.frow{border:1px solid var(--line,#dfe3e8);border-radius:12px;padding:9px 12px;background:rgba(255,255,255,.55)}
+:root[data-theme=dark] .frow{background:#1b2430;border-color:#2a3544}
+.frow>b{font:700 13px 'JetBrains Mono',monospace;color:#a34700;overflow-wrap:anywhere}
+:root[data-theme=dark] .frow>b{color:#ffb066}
+.frow dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.82rem;line-height:1.4}
+.frow dt{font:600 10.5px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#566070);padding-top:2px}
+.frow dd{margin:0;min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){.frow dl{grid-template-columns:1fr}.frow dt{padding-top:6px}}
