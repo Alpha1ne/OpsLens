@@ -8,14 +8,14 @@
 
 | Feature | Details |
 |---|---|
-| 15 lessons, 101 steps | Git, Docker, Kubernetes, EC2, S3, Scaling, CI/CD, Networking, Terraform, Monitoring, IAM and least privilege, Linux basics. Each step has a diagram that animates what really happens. |
+| 16 lessons, 109 steps | Git, Docker, Kubernetes, EC2, S3, Scaling, CI/CD, Networking, Terraform, Monitoring, IAM and least privilege, Linux basics. Each step has a diagram that animates what really happens. |
 | Practice terminals | Type real docker, kubectl and AWS CLI commands at the end of those lessons and get checked answers and hints. |
 | Quick-check quizzes | Three questions per lesson, with a "review what you missed" summary and a progress bar on the home page. |
 | Incident Room | An on-call game: read the alert, pick your first move, beat the clock. |
 | Build Lab | Place infrastructure, send traffic through it and see latency and cost. |
 | Git Practice | Type real git commands in a safe repo and watch the commit graph change. |
 | 24 AWS guides | Short guides to services such as Lambda, EKS and DynamoDB. |
-| 20 Linux guides | Basics, networking, troubleshooting (disk full, slow server, service will not start, cannot connect), hardening and spotting suspicious activity. Command tables and a common-problems table for each. |
+| 36 Linux guides | Basics, networking, troubleshooting (disk full, slow server, service will not start, cannot connect), hardening and spotting suspicious activity. Command tables and a common-problems table for each. |
 | Study notes | Download any lesson as Markdown or print it to PDF. |
 | Themes | Matte clay light theme and a dark theme, saved in the browser. |
 
