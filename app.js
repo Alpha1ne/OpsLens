@@ -3204,8 +3204,62 @@ var _rh3=renderHome;renderHome=function(){_rh3();var h=document.querySelector('#
 function weakList(){var r=revGet(),c={};Object.keys(r).forEach(function(k){var id=k.split(':')[0];c[id]=(c[id]||0)+1});return Object.keys(c).map(function(id){var L=LESSONS.filter(function(x){return x.id===id})[0];return L?{id:id,n:c[id],name:L.name}:null}).filter(Boolean).sort(function(a,b){return b.n-a.n})}
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.weak){var w=weakList();ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Weak topics</h2>'+(w.length?'<p>Lessons where you missed quiz questions, most misses first. Open one to revisit it.</p><ul style="list-style:none;padding:0">'+w.map(function(x){return '<li style="margin:6px 0"><button class="btn" type="button" data-wk="'+x.id+'">'+esc(x.name)+' · '+x.n+' missed</button></li>'}).join('')+'</ul>':'<p>No misses recorded yet. Take a lesson quiz and anything you get wrong shows up here.</p>'),'Weak topics');return}
-  if(d.wk){ovClose();trackSel=null;try{renderNav2()}catch(x){}var b=document.querySelector('#lessons [data-lesson="'+d.wk+'"]');if(b)b.click();return}
+  if(d.wk){ovClose();trackSel=null;try{renderNav2()}catch(x){}pick(d.wk,0);return}
 });
+/* ---- design pass: start path, mobile picker, collapsible rows, levels, track progress, label fit, terminal polish, outcomes ---- */
+var LEVEL={git:'Beginner',docker:'Beginner',kubernetes:'Intermediate',ec2:'Beginner',s3:'Beginner',scaling:'Intermediate',pipeline:'Intermediate',network:'Beginner',terraform:'Intermediate',monitoring:'Intermediate',iam:'Intermediate',linux:'Beginner',files:'Beginner',fhs:'Beginner',perms:'Beginner',accounts:'Intermediate',tls:'Intermediate',logs:'Intermediate',ir:'Intermediate',netsec:'Intermediate',hardening:'Intermediate',owasp:'Intermediate',attack:'Advanced',bash:'Intermediate'};
+var OUTCOME={git:'Commit, branch and merge without fear.',docker:'Build and run a container and explain what is inside it.',kubernetes:'Explain pods, deployments and services and read a cluster.',ec2:'Launch and secure a virtual server.',s3:'Store files safely and control who can read them.',scaling:'Choose how to handle more traffic.',pipeline:'Read a CI/CD pipeline and say where it can fail.',network:'Trace a request from browser to server.',terraform:'Describe infrastructure as code and plan a change.',monitoring:'Pick the metrics and alerts that matter.',iam:'Write least-privilege access rules.',linux:'Move around a Linux server and run core commands.',files:'Find, copy, search and compare files confidently.',fhs:'Know what every standard Linux folder is for.',perms:'Read any ls -l line and fix permissions safely.',accounts:'Read passwd, shadow and group files and manage users.',tls:'Check a certificate and explain a TLS handshake.',logs:'Spot a brute force attack in auth.log.',ir:'Contain a compromised host and keep the evidence.',netsec:'Read ports, DNS and a packet capture like an analyst.',hardening:'Secure a Linux server step by step.',owasp:'Recognise web attacks in an access log.',attack:'Map an incident to ATT&CK techniques.',bash:'Write a safe script that reads logs and reports.'};
+var SOCPATH=['linux','logs','netsec','owasp','attack','ir'];
+function lvBadge(id){var l=LEVEL[id];return l?'<span class="lvb lv-'+l.charAt(0).toLowerCase()+'" title="Difficulty: '+l+'">'+l+'</span>':''}
+function lessonPct(id){var L=lessonById(id);return L?Math.round(((seen[id]||[]).length)/L.steps.length*100):0}
+function nextUp(ids){var dn=lessonDone();for(var i=0;i<ids.length;i++){if(dn[ids[i]]==null)return ids[i]}return null}
+function startHTML(){
+  var dn=lessonDone();
+  var cards=TRACKS.map(function(t){var n=nextUp(t.ids),L=n&&lessonById(n),k=t.ids.filter(function(i){return dn[i]!=null}).length;
+    return '<div class="nu"><span class="nu-t">'+esc(t.name)+' · '+k+'/'+t.ids.length+'</span>'+(L?'<b>'+esc(L.name)+'</b><span>'+esc(OUTCOME[n]||L.blurb)+'</span><button class="btn go" type="button" data-lesson="'+n+'"><span>'+(lessonPct(n)?'Continue':'Start')+'</span><span aria-hidden="true">→</span></button>':'<b>Track complete</b><span>All quizzes done. Try the challenge mode.</span>')+'</div>'}).join('');
+  var path='<ol class="soc" aria-label="SOC analyst path">'+SOCPATH.map(function(i,k){var L=lessonById(i);return '<li><button class="btn'+(dn[i]!=null?' done':'')+'" type="button" data-lesson="'+i+'"><span aria-hidden="true">'+(dn[i]!=null?'✓':(k+1))+'</span> '+esc(L.name)+'</button></li>'}).join('')+'</ol>';
+  return '<h2 class="hh">Start here</h2><div class="nugrid">'+cards+'</div><div class="socbox"><b>SOC analyst path</b><span>One lesson at a time, in this order. Each links to the next skill an analyst needs.</span>'+path+'</div>'}
+var _rh4=renderHome;renderHome=function(){
+  _rh4();var h=$('#home');if(!h)return;var hh=h.querySelector('.hh');
+  if(hh&&!h.querySelector('.nugrid'))hh.insertAdjacentHTML('beforebegin',startHTML());
+  /* level badges on cards */
+  [].forEach.call(h.querySelectorAll('.scard[data-lesson]'),function(c){if(!c.querySelector('.lvb')){var m=c.querySelector('.sc-meta,.meta,small');(m||c).insertAdjacentHTML('beforeend',lvBadge(c.getAttribute('data-lesson')))}});
+  /* weak badge */
+  var w=weakList().length,tb=h.querySelector('[data-tools]');if(tb&&w&&!tb.querySelector('.wk'))tb.insertAdjacentHTML('beforeend',' <span class="wk" aria-label="'+w+' weak topics">'+w+'</span>');
+};
+/* mobile lesson picker */
+function pickerSync(){var s=$('#lessonPick');if(!s)return;var id=cur&&cur.id;if(id&&s.value!==id)s.value=id}
+(function(){var hd=$('#lessons');if(!hd||$('#lessonPick'))return;
+  hd.insertAdjacentHTML('beforebegin','<label class="lpick" aria-label="Choose a lesson"><span class="sr">Lesson</span><select id="lessonPick">'+TRACKS.map(function(t){return '<optgroup label="'+esc(t.name)+'">'+t.ids.map(function(i){var L=lessonById(i);return L?'<option value="'+i+'">'+esc(L.name)+'</option>':''}).join('')+'</optgroup>'}).join('')+'</select></label>');
+  $('#lessonPick').addEventListener('change',function(){trackSel=null;pick(this.value,0);try{renderNav2()}catch(x){}})})();
+/* rows: collapsible + commands only */
+var _rc5=renderCard;renderCard=function(){
+  _rc5();var fr=document.querySelector('#card .frows');if(!fr)return;
+  var open=lsGet('rowsopen',window.innerWidth>760?1:0);
+  fr.insertAdjacentHTML('beforebegin','<div class="rowtools"><button class="btn" type="button" data-rt="all" aria-pressed="'+(open?'true':'false')+'">'+(open?'Collapse all':'Expand all')+'</button><button class="btn" type="button" data-rt="cmd" aria-pressed="false">Commands only</button></div>');
+  [].forEach.call(fr.querySelectorAll('.frow'),function(r,i){var b=r.querySelector('b');b.setAttribute('role','button');b.setAttribute('tabindex','0');var o=open||i===0;r.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false')});
+  var lv=$('#ltitle p');if(lv&&cur&&!$('#ltitle .lvb')){lv.insertAdjacentHTML('afterend','<p class="outc"><b>You will be able to:</b> '+esc(OUTCOME[cur.id]||'')+' '+lvBadge(cur.id)+'</p>')}
+};
+function rowToggle(b){var r=b.closest('.frow');if(!r)return;var o=!r.classList.contains('open');r.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false')}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.frow>b');if(b){rowToggle(b);return}
+  var t=e.target.closest&&e.target.closest('[data-rt]');if(!t)return;var fr=document.querySelector('#card .frows');if(!fr)return;
+  if(t.dataset.rt==='cmd'){var on=fr.classList.toggle('cmd');t.setAttribute('aria-pressed',on?'true':'false');if(on)[].forEach.call(fr.querySelectorAll('.frow'),function(r){r.classList.add('open')});return}
+  var pr=t.getAttribute('aria-pressed')==='true',n=!pr;[].forEach.call(fr.querySelectorAll('.frow'),function(r){r.classList.toggle('open',n);r.querySelector('b').setAttribute('aria-expanded',n?'true':'false')});t.setAttribute('aria-pressed',n?'true':'false');t.textContent=n?'Collapse all':'Expand all';lsSet('rowsopen',n?1:0)});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.frow>b')){e.preventDefault();rowToggle(e.target)}});
+/* level in lesson header on non-row steps too */
+var _rc6=renderCard;renderCard=function(){_rc6();if(cur&&!$('#ltitle .outc')){var lv=$('#ltitle p');if(lv)lv.insertAdjacentHTML('afterend','<p class="outc"><b>You will be able to:</b> '+esc(OUTCOME[cur.id]||'')+' '+lvBadge(cur.id)+'</p>')}pickerSync()};
+/* track progress under pills */
+var _rn3=renderNav2;renderNav2=function(){_rn3();[].forEach.call(document.querySelectorAll('#lessons .tab.trk'),function(p){var T=TRACKS.filter(function(t){return t.id===p.dataset.trk})[0];if(!T||p.querySelector('.tp'))return;var tot=0,sn=0;T.ids.forEach(function(i){var L=lessonById(i);if(L){tot+=L.steps.length;sn+=(seen[i]||[]).length}});var pc=tot?Math.round(sn/tot*100):0;p.insertAdjacentHTML('beforeend','<i class="tp" aria-hidden="true"><u style="width:'+pc+'%"></u></i>');p.title=T.name+' · '+pc+'% explored'})};
+/* keep label inside the diagram */
+function fitLabels(){var s=$('#svg');if(!s)return;var vb=s.viewBox.baseVal,r=s.getBoundingClientRect();if(!r.width||!vb.width)return;var k=vb.width/r.width;
+  [].forEach.call(s.querySelectorAll('text'),function(t){if(t.dataset.fit)return;var b=t.getBoundingClientRect();if(!b.width)return;var l=(b.left-r.left)*k,rt=(b.right-r.left)*k,dx=0;if(l<6)dx=6-l;else if(rt>vb.width-6)dx=(vb.width-6)-rt;if(dx){t.setAttribute('transform',(t.getAttribute('transform')||'')+' translate('+dx.toFixed(1)+',0)');t.dataset.fit=1}})}
+var _rs3=renderStage;renderStage=function(a){_rs3(a);setTimeout(fitLabels,60);setTimeout(fitLabels,400)};
+/* terminal polish */
+var _th3=termHTML;termHTML=function(id){var h=_th3(id),T=TERMS[id],st=TS[id]||{i:0};if(!T)return h;var pc=Math.round(Math.min(st.i,T.tasks.length)/T.tasks.length*100);return h.replace('</div><div class="term-q">','</div><div class="term-bar" aria-hidden="true"><i style="width:'+pc+'%"></i></div><div class="term-q">')};
+var _tr3=termRun;termRun=function(v){var id=$('#term')&&$('#term').dataset.t,b=TS[id]?TS[id].i:0;_tr3(v);var n=TS[id]?TS[id].i:0,t=$('#term');if(t&&n>b){t.classList.add('flash');setTimeout(function(){t&&t.classList.remove('flash')},700)}};
+document.addEventListener('click',function(e){var t=e.target;if(t&&t.id==='termHint'){setTimeout(function(){var l=$('#termLog');if(l&&!$('#termCopy')){var tk=TERMS[$('#term').dataset.t].tasks[TS[$('#term').dataset.t].i];if(tk)l.insertAdjacentHTML('afterend','<button class="btn" type="button" id="termCopy" data-cp="'+esc(tk.hint)+'">Copy hint</button>')}},0)}
+  if(t&&t.id==='termCopy'){copyTxt(t.dataset.cp,t)}});
+
 try{renderNav2()}catch(e){}
 try{if(hmOn)renderHome();else if(cur&&$('#card'))renderCard()}catch(e){}
 })();

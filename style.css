@@ -763,3 +763,15 @@ svg polygon,svg path{stroke-linejoin:round}
 #lessons .tab.trk .tl{display:inline}
 .drilllog{background:rgba(120,130,145,.14);padding:10px;border-radius:8px;overflow:auto;font-size:.8rem}
 .trk-sep{flex:none;width:1px;align-self:stretch;margin:4px 6px;background:rgba(120,130,145,.35)}
+
+.lvb{display:inline-block;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:99px;margin-left:6px;border:1px solid currentColor}.lv-b{color:#1f7a45}.lv-i{color:#8a5200}.lv-a{color:#a12b2b}
+:root[data-theme=dark] .lv-b{color:#5fd08a}:root[data-theme=dark] .lv-i{color:#ffb25c}:root[data-theme=dark] .lv-a{color:#ff8b8b}
+.nugrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0 14px}.nu{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:14px;border:1px solid rgba(120,130,145,.3);background:rgba(120,130,145,.07)}.nu-t{color:inherit;font:700 11px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.05em}.nu b{font-size:1.02rem}.nu span{font-size:.88rem}
+.socbox{padding:14px;border-radius:14px;border:1px dashed rgba(120,130,145,.45);margin-bottom:18px}.socbox>b{display:block}.socbox>span{display:block;font-size:.88rem;margin:4px 0 8px}.soc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}.soc .btn.done{border-color:#1f7a45}
+.lpick{display:none}.sr{position:absolute;left:-9999px}
+@media (max-width:700px){.lpick{display:block;width:100%;margin:6px 0}.lpick select{width:100%;padding:9px 10px;font:600 14px inherit;border-radius:10px;border:1px solid rgba(120,130,145,.4);background:transparent;color:inherit}#lessons{display:none!important}}
+.rowtools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.frow>b{cursor:pointer}.frow>b::after{content:' ▸';opacity:.6}.frow.open>b::after{content:' ▾'}.frow:not(.open) dl{display:none}.frows.cmd .frow dl>*{display:none}.frows.cmd .frow dl>dt:nth-of-type(2),.frows.cmd .frow dl>dd:nth-of-type(2){display:block}
+.outc{margin:4px 0 0;font-size:.88rem}
+#lessons .tab.trk{position:relative}#lessons .tab.trk .tp{position:absolute;left:8px;right:8px;bottom:2px;height:3px;border-radius:2px;background:rgba(120,130,145,.3);overflow:hidden}#lessons .tab.trk .tp u{display:block;height:100%;background:#2fae66;text-decoration:none}
+.term-bar{height:4px;background:rgba(120,130,145,.3);border-radius:2px;margin:6px 0}.term-bar i{display:block;height:100%;background:#2fae66;border-radius:2px;transition:width .3s}.term.flash{box-shadow:0 0 0 2px #2fae66;transition:box-shadow .3s}
+.wk{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:#c0392b;color:#fff;font:700 11px sans-serif;text-align:center}
