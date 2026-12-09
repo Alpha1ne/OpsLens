@@ -2725,7 +2725,7 @@ document.addEventListener('keydown',function(e){
 
 function nav(h){if(location.hash===h)fromHash();else location.hash=h}
 /* ---------- landing page, quick checks, completion, notes, tour ---------- */
-var hmOn=false;(function(){var t=lsGet("theme",null);if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');isoTheme()}})();var qzOn=false,QZ=null,tourI=0;
+var hmOn=false;(function(){var t=lsGet("theme",null);if(t==='dark'||t===null){document.documentElement.setAttribute('data-theme','dark');isoTheme()}})();var qzOn=false,QZ=null,tourI=0;
 var QUIZ={
 bash:[["What does the shebang line do?", ["Comments the script", "Chooses the interpreter", "Sets permissions", "Starts cron"], 1, "#!/usr/bin/env bash runs the file with bash."], ["Why quote variables like \"$file\"?", ["Faster", "Spaces and special characters do not break the command", "Needed for numbers", "Hides output"], 1, "Quoting stops word splitting and globbing."], ["What does exit status 0 mean?", ["Failure", "Success", "Warning", "Timeout"], 1, "Zero is success; anything else is an error."], ["What does set -euo pipefail do?", ["Prints help", "Stops on errors, unset variables and failed pipes", "Encrypts script", "Runs in background"], 1, "Strict mode fails fast."], ["Which counts unique IPs correctly?", ["uniq -c | sort", "sort | uniq -c", "sort -c", "count"], 1, "uniq only collapses adjacent lines, so sort first."], ["Best way to ask for a token in a script?", ["Pass as argument", "read -r -s", "echo it", "Hard-code it"], 1, "read -s hides typing and keeps it out of ps and history."]],
 attack:[["What is a tactic in ATT&CK?", ["A tool", "The attacker's goal", "A malware name", "A log file"], 1, "Tactics are the why; techniques are the how."], ["T1053.003 is persistence using?", ["Cron", "SSH keys", "Systemd", "DNS"], 0, "Scheduled Task/Job: Cron."], ["Which tactic is Exfiltration?", ["TA0010", "TA0001", "TA0043", "TA0040"], 0, "TA0010 Exfiltration. TA0040 is Impact."], ["A new line in authorized_keys is most like?", ["T1098.004", "T1110", "T1048", "T1496"], 0, "Account manipulation: SSH authorized keys."], ["Why map alerts to techniques?", ["To delete logs", "Shared language and gap finding", "To block ports", "To speed up SSH"], 1, "It standardises reporting and shows detection gaps."], ["Regular small outbound connections map to?", ["Command and Control", "Reconnaissance", "Impact", "Discovery"], 0, "Beaconing is C2 (TA0011)."]],
@@ -3016,7 +3016,7 @@ function srchOpen(){
   function run(){
     var q=$('#srchIn').value.toLowerCase().trim().split(/\s+/).filter(Boolean),r=all;
     if(q.length)r=all.filter(function(x){var t=x.t.toLowerCase();return q.every(function(w){return t.indexOf(w)>=0})}).sort(function(a,b){var an=q.every(function(w){return a.n.toLowerCase().indexOf(w)>=0})?0:1,bn=q.every(function(w){return b.n.toLowerCase().indexOf(w)>=0})?0:1;return an-bn});
-    else r=all.filter(function(x){return x.go[0]==='l'&&x.go[2]===0&&x.s.indexOf('Lesson')===0});
+    else{r=all.filter(function(x){return x.go[0]==='l'&&x.go[2]===0&&x.s.indexOf('Lesson')===0});var rc=lsGet('recent',[]);r.sort(function(a,b){var ia=rc.indexOf(a.go[1]),ib=rc.indexOf(b.go[1]);if(ia<0)ia=99;if(ib<0)ib=99;return ia-ib})}
     r=r.slice(0,14);window._sr=r;
     $('#srchList').innerHTML=r.length?r.map(function(x,i){return '<li><button type="button" role="option" data-sr="'+i+'" aria-selected="'+(i===0)+'">'+esc(x.n)+'<small>'+esc(x.s)+'</small></button></li>'}).join(''):'<li style="padding:10px">No matches. Try a shorter word.</li>';
   }
@@ -3259,6 +3259,73 @@ var _th3=termHTML;termHTML=function(id){var h=_th3(id),T=TERMS[id],st=TS[id]||{i
 var _tr3=termRun;termRun=function(v){var id=$('#term')&&$('#term').dataset.t,b=TS[id]?TS[id].i:0;_tr3(v);var n=TS[id]?TS[id].i:0,t=$('#term');if(t&&n>b){t.classList.add('flash');setTimeout(function(){t&&t.classList.remove('flash')},700)}};
 document.addEventListener('click',function(e){var t=e.target;if(t&&t.id==='termHint'){setTimeout(function(){var l=$('#termLog');if(l&&!$('#termCopy')){var tk=TERMS[$('#term').dataset.t].tasks[TS[$('#term').dataset.t].i];if(tk)l.insertAdjacentHTML('afterend','<button class="btn" type="button" id="termCopy" data-cp="'+esc(tk.hint)+'">Copy hint</button>')}},0)}
   if(t&&t.id==='termCopy'){copyTxt(t.dataset.cp,t)}});
+
+/* ---- modern pass: hero, track groups, step bar, copy buttons, confetti, about, share card, recents ---- */
+var RECENT=lsGet('recent',[]);
+function trackProg(T){var tot=0,sn=0,dn=lessonDone(),q=0;T.ids.forEach(function(i){var L=lessonById(i);if(L){tot+=L.steps.length;sn+=(seen[i]||[]).length;if(dn[i]!=null)q++}});return{pct:tot?Math.round(sn/tot*100):0,q:q,n:T.ids.length}}
+function ringHTML(p){return '<span class="ring" style="--p:'+p+'" role="img" aria-label="'+p+' percent explored"><b>'+p+'%</b></span>'}
+var _rh5=renderHome;renderHome=function(){
+  _rh5();var h=$('#home');if(!h)return;
+  var ht=h.querySelector('.hero h1');if(ht)ht.textContent='Learn DevOps and security by watching it work';
+  var hp=h.querySelector('.hero-l>p');if(hp)hp.textContent='Animated 3D lessons, a hands-on terminal and quick quizzes. Free, in your browser, no sign-up.';
+  var hs=h.querySelector('.hero-stats');
+  if(hs&&!h.querySelector('.livedemo'))hs.insertAdjacentHTML('afterend','<div class="livedemo" aria-hidden="true"><span>Browser</span><i class="lane"><b class="pk p1"></b><b class="pk p2"></b><b class="pk p3 bad"></b></i><span class="fw">Firewall</span><i class="lane l2"><b class="pk p1"></b><b class="pk p2"></b></i><span>Server</span></div>');
+  /* group the learn grid by track */
+  var gr=h.querySelector('.sgrid');
+  if(gr&&!h.querySelector('.tgroup')){
+    var cards={};[].forEach.call(gr.querySelectorAll('.scard'),function(c){var k=c.getAttribute('data-lesson')||(c.hasAttribute('data-maws')?'__aws':c.hasAttribute('data-mlnxo')?'__lnx':null);if(k)cards[k]=c});
+    var out='',hold=document.createDocumentFragment(),wrap=document.createElement('div');
+    TRACKS.forEach(function(T){var pr=trackProg(T),ids=T.ids.slice();if(T.id==='devops')ids.push('__aws');if(T.id==='linux')ids.unshift('__lnx');
+      var sec=document.createElement('section');sec.className='tgroup';sec.setAttribute('aria-label',T.name);
+      sec.innerHTML='<header class="tgh">'+ringHTML(pr.pct)+'<div><h3>'+esc(T.name)+'</h3><span>'+pr.q+' of '+pr.n+' quizzes done · '+pr.pct+'% explored</span></div></header><div class="sgrid"></div>';
+      var g=sec.querySelector('.sgrid');ids.forEach(function(k){if(cards[k])g.appendChild(cards[k])});wrap.appendChild(sec)});
+    gr.parentNode.replaceChild(wrap,gr);
+    while(wrap.firstChild)wrap.parentNode.insertBefore(wrap.firstChild,wrap);wrap.remove();
+  }
+  var soc=h.querySelector('.socbox');if(soc&&!soc.querySelector('[data-share]'))soc.insertAdjacentHTML('beforeend','<button class="btn" type="button" data-share="1" style="margin-top:10px">Make my progress card</button>');
+};
+/* sticky step bar */
+(function(){var b=document.createElement('div');b.id='stepbar';b.setAttribute('role','toolbar');b.setAttribute('aria-label','Step controls');b.hidden=true;document.body.appendChild(b)})();
+function barSync(){var b=$('#stepbar');if(!b)return;var ok=!hmOn&&cur&&!qzOn&&!labOn&&!gpOn&&!gameOn&&!$('.ov.on,.ov[open],#ov:not([hidden])');if(!ok){b.hidden=true;return}
+  var n=cur.steps.length,i=idx;b.hidden=false;
+  b.innerHTML='<button class="btn" type="button" data-sb="-1"'+(i<=0?' disabled':'')+' aria-label="Previous step">←</button><span class="sbd" aria-label="Step '+(i+1)+' of '+n+'">'+cur.steps.map(function(s,k){return '<i class="'+(k===i?'on':(seen[cur.id]||[]).indexOf(k)>=0?'seen':'')+'"></i>'}).join('')+'</span><span class="sbt">Step '+(i+1)+' / '+n+' · use ← →</span><button class="btn go" type="button" data-sb="1"'+(i>=n-1?' disabled':'')+' aria-label="Next step">→</button>'}
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-sb]');if(t&&cur){var j=idx+(+t.dataset.sb);if(j>=0&&j<cur.steps.length)pick(cur.id,j)}});
+/* per-lesson additions */
+var _rc7=renderCard;renderCard=function(){
+  _rc7();
+  if(cur){RECENT=[cur.id].concat(RECENT.filter(function(x){return x!==cur.id})).slice(0,6);lsSet('recent',RECENT)}
+  var oc=$('#ltitle .outc');if(oc&&!oc.querySelector('[data-cheatl]'))oc.insertAdjacentHTML('beforeend',' <button class="btn sm" type="button" data-cheatl="1">Cheat sheet</button>');
+  [].forEach.call(document.querySelectorAll('#card .frow'),function(r){var dd=r.querySelectorAll('dd')[1];if(dd&&!dd.querySelector('.cpb')){dd.classList.add('cmdc');var txt=dd.textContent;dd.insertAdjacentHTML('beforeend',' <button class="cpb" type="button" data-cpt aria-label="Copy example">Copy</button>');dd.querySelector('.cpb').dataset.t=txt}});
+  barSync();
+};
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button');if(!t)return;
+  if(t.dataset.cheatl){cheatOpen();return}
+  if(t.hasAttribute('data-cpt')){copyTxt(t.dataset.t,t);return}
+  if(t.dataset.about){aboutOpen();return}
+  if(t.dataset.share){shareCard();return}
+  setTimeout(barSync,50)});
+/* confetti on quiz completion */
+function confetti(){if(reduce)return;var c=document.createElement('div');c.className='confetti';c.setAttribute('aria-hidden','true');var cols=['#ff8a1f','#3f8fd0','#2fae78','#f2c744','#ff5f6d'];
+  for(var i=0;i<46;i++){var s=document.createElement('i');s.style.cssText='left:'+(Math.random()*100)+'%;background:'+cols[i%5]+';animation-delay:'+(Math.random()*.4)+'s;--dx:'+((Math.random()-.5)*160)+'px;--r:'+(Math.random()*720)+'deg';c.appendChild(s)}
+  document.body.appendChild(c);setTimeout(function(){c.remove()},2200)}
+var _rq3=renderQuizCard;renderQuizCard=function(){_rq3();if(QZ&&QZ.done&&!QZ._cf){QZ._cf=1;if(QZ.score>=2)confetti()}barSync()};
+/* about */
+function aboutOpen(){ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>About OpsLens</h2><p>OpsLens is a free study site I built while moving from operations into cybersecurity and DevOps. Every lesson turns an idea into an animated diagram, a short table of commands and a quick quiz.</p><p>It covers cloud and DevOps, Linux and security analysis, from Git and Docker to logs, ATT&amp;CK and incident response. Progress is saved only in your browser.</p><p><b>Sources.</b> OWASP Top 10 (2021 edition), MITRE ATT&amp;CK Enterprise, vendor and distribution documentation. Always check owasp.org and attack.mitre.org for the latest versions.</p><p><a href="https://github.com/Alpha1ne/OpsLens" target="_blank" rel="noopener">View the project on GitHub</a></p>','About')}
+/* progress card image */
+function shareCard(){
+  var dn=lessonDone(),k=Object.keys(dn).length,tot=0,sn=0;LESSONS.forEach(function(L){tot+=L.steps.length;sn+=(seen[L.id]||[]).length});
+  var soc=SOCPATH.filter(function(i){return dn[i]!=null}).length,nm=lsGet('name','');
+  var c=document.createElement('canvas');c.width=1200;c.height=630;var x=c.getContext('2d');
+  var g=x.createLinearGradient(0,0,1200,630);g.addColorStop(0,'#08111a');g.addColorStop(1,'#122436');x.fillStyle=g;x.fillRect(0,0,1200,630);
+  x.fillStyle='#ff8a1f';x.fillRect(70,70,8,150);x.fillStyle='#e6f6f3';x.font='700 56px Arial';x.fillText('OpsLens',100,120);x.font='400 28px Arial';x.fillStyle='#8fa9b3';x.fillText('Learning progress'+(nm?' · '+nm:''),100,170);
+  x.fillStyle='#e6f6f3';x.font='700 120px Arial';x.fillText(Math.round(sn/tot*100)+'%',70,360);x.font='400 30px Arial';x.fillStyle='#8fa9b3';x.fillText('of '+tot+' steps explored',70,405);
+  x.fillStyle='#e6f6f3';x.font='700 44px Arial';x.fillText(k+' / '+LESSONS.length+' quizzes passed',70,490);x.fillText('SOC path: '+soc+' / '+SOCPATH.length,70,550);
+  SOCPATH.forEach(function(i,n){x.fillStyle=dn[i]!=null?'#2fae78':'#2b3d4d';x.fillRect(640+n*88,430,76,76);x.fillStyle='#fff';x.font='700 28px Arial';x.fillText(String(n+1),668+n*88,480)});
+  x.fillStyle='#8fa9b3';x.font='400 24px Arial';x.fillText('opslens-nine.vercel.app',640,570);
+  var url=c.toDataURL('image/png');
+  ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>My progress card</h2><img src="'+url+'" alt="OpsLens progress card" style="width:100%;border-radius:12px"><p class="muted">Press and hold the image to save it, or use the button on the hosted site.</p><a class="btn" download="opslens-progress.png" href="'+url+'">Download PNG</a>','Progress card')}
+/* recent lessons first in empty search */
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){setTimeout(barSync,50)}});
 
 try{renderNav2()}catch(e){}
 try{if(hmOn)renderHome();else if(cur&&$('#card'))renderCard()}catch(e){}
