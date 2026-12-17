@@ -3670,7 +3670,7 @@ var _rc7=renderCard;renderCard=function(){
   _rc7();
   if(cur){RECENT=[cur.id].concat(RECENT.filter(function(x){return x!==cur.id})).slice(0,6);lsSet('recent',RECENT)}
   var oc=$('#ltitle .outc');if(oc&&!oc.querySelector('[data-cheatl]'))oc.insertAdjacentHTML('beforeend',' <button class="btn sm" type="button" data-cheatl="1">Cheat sheet</button>');
-  [].forEach.call(document.querySelectorAll('#card .frow'),function(r){var dd=r.querySelectorAll('dd')[1];if(dd&&!dd.querySelector('.cpb')){dd.classList.add('cmdc');var txt=dd.textContent;dd.insertAdjacentHTML('beforeend',' <button class="cpb" type="button" data-cpt aria-label="Copy example">Copy</button>');dd.querySelector('.cpb').dataset.t=txt}});
+  [].forEach.call(document.querySelectorAll('#card .frow'),function(r){var dd=r.querySelectorAll('dd')[1];if(dd&&!dd.querySelector('.cpb')){dd.classList.add('cmdc');var txt=dd.textContent;if(/^No command here/.test(txt)||!txt.trim()){dd.classList.add('nocmd');return}if(txt.indexOf('\n')>=0){dd.classList.add('ml');var dl=dd.parentNode;if(dl&&dl.classList)dl.classList.add('ml')}dd.insertAdjacentHTML('beforeend',' <button class="cpb" type="button" data-cpt aria-label="Copy example">Copy</button>');dd.querySelector('.cpb').dataset.t=txt.replace(/^nano [^\n]+\n\n/,'').replace(/Copy$/,'').replace(/\s+$/,'')}});
   barSync();
 };
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button');if(!t)return;
