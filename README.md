@@ -11,6 +11,8 @@
 | 37 lessons, 233 steps | Git, Docker, Kubernetes, EC2, S3, Scaling, CI/CD, Networking, Terraform, Monitoring, IAM and least privilege, Linux basics. Each step has a diagram that animates what really happens. |
 | Practice terminals | Type real docker, kubectl and AWS CLI commands at the end of those lessons and get checked answers and hints. |
 | Quick-check quizzes | Three questions per lesson, with a "review what you missed" summary and a progress bar on the home page. |
+| Break and fix | Nine broken setups (crashing pod, full disk, failed CI, expired certificate and more) to diagnose in a practice terminal, with hints and an explained fix. |
+| Review today | Questions you miss come back after 1, 3, 7 and 14 days. |
 | Incident Room | An on-call game: read the alert, pick your first move, beat the clock. |
 | Build Lab | Place infrastructure, send traffic through it and see latency and cost. |
 | Git Practice | Type real git commands in a safe repo and watch the commit graph change. |
