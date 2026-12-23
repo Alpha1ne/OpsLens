@@ -3408,7 +3408,9 @@ function srchGo(i){
 /* review queue (spaced) */
 var DAY=86400000,GAPS=[1,3,7,14];
 function revGet(){return lsGet('rev',{})}
-function revDue(){var r=revGet(),n=Date.now();return Object.keys(r).filter(function(k){return r[k].d<=n})}
+function revQ(key){var k=key.split(':');if(k[0]==='drill'){var d=DRILLS[+k[1]];return d?[d.q,d.o,d.a,d.e,d.log]:null}return QUIZ[k[0]]&&QUIZ[k[0]][+k[1]]||null}
+function revAdd(key){var r=revGet();if(!r[key]){r[key]={b:0,d:Date.now()};lsSet('rev',r)}}
+function revDue(){var r=revGet(),n=Date.now();return Object.keys(r).filter(function(k){return r[k].d<=n&&revQ(k)})}
 function revRecord(id,miss){var r=revGet();miss.forEach(function(i){var k=id+':'+i;if(!r[k])r[k]={b:0,d:Date.now()}});lsSet('rev',r)}
 var _rq=renderQuizCard;
 renderQuizCard=function(){_rq();if(QZ&&QZ.done&&!QZ.rv){QZ.rv=1;if(QZ.miss&&QZ.miss.length)revRecord(QZ.id,QZ.miss)}};
@@ -3417,13 +3419,13 @@ function revOpen(){
   var d=revDue();RV={q:d,i:0,sel:null,ok:0};revShow();
 }
 function revShow(){
-  if(!RV.q.length){ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Review today</h2><p>Nothing is due. Questions you miss in a lesson quiz come back here after 1, 3, 7 and 14 days.</p>','Review');return}
+  if(!RV.q.length){ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Review today</h2><p>Nothing is due. Questions you miss in a lesson quiz, the challenge or a log drill come back here after 1, 3, 7 and 14 days.</p>','Review');return}
   if(RV.i>=RV.q.length){ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Review done</h2><p>You got <b>'+RV.ok+' of '+RV.q.length+'</b> right. Wrong answers return tomorrow.</p>','Review');return}
-  var k=RV.q[RV.i].split(':'),qq=QUIZ[k[0]][+k[1]],a=RV.sel!=null;
-  ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Review · '+(RV.i+1)+' / '+RV.q.length+'</h2><p><b>'+esc(qq[0])+'</b></p><div class="qopts">'+qq[1].map(function(o,j){return '<button class="btn qopt'+(a?(j===qq[2]?' ok':(j===RV.sel?' bad':'')):'')+'" type="button" data-rvo="'+j+'"'+(a?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+(a?'<div class="idea"><b>'+(RV.sel===qq[2]?'Correct':'Not quite')+'</b>'+esc(qq[3])+'</div><button class="btn go" type="button" data-rvn="1"><span>Next</span><span aria-hidden="true">→</span></button>':''),'Review');
+  var qq=revQ(RV.q[RV.i]),a=RV.sel!=null;
+  ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Review · '+(RV.i+1)+' / '+RV.q.length+'</h2>'+(qq[4]?'<pre class="drilllog" tabindex="0" aria-label="Log excerpt">'+esc(qq[4])+'</pre>':'')+'<p><b>'+esc(qq[0])+'</b></p><div class="qopts">'+qq[1].map(function(o,j){return '<button class="btn qopt'+(a?(j===qq[2]?' ok':(j===RV.sel?' bad':'')):'')+'" type="button" data-rvo="'+j+'"'+(a?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>'+(a?'<div class="idea"><b>'+(RV.sel===qq[2]?'Correct':'Not quite')+'</b>'+esc(qq[3])+'</div><button class="btn go" type="button" data-rvn="1"><span>Next</span><span aria-hidden="true">→</span></button>':''),'Review');
 }
 function revAnswer(j){
-  var key=RV.q[RV.i],k=key.split(':'),qq=QUIZ[k[0]][+k[1]],r=revGet(),e=r[key]||{b:0,d:0};RV.sel=j;
+  var key=RV.q[RV.i],qq=revQ(key),r=revGet(),e=r[key]||{b:0,d:0};RV.sel=j;
   if(j===qq[2]){RV.ok++;e.b++;if(e.b>=GAPS.length)delete r[key];else{e.d=Date.now()+GAPS[e.b]*DAY;r[key]=e}}
   else{e.b=0;e.d=Date.now()+DAY;r[key]=e}
   lsSet('rev',r);revShow();
@@ -3543,9 +3545,9 @@ var DRILLS=[
 {log:"10.0.0.21 -> 10.0.0.5:445 SYN\n10.0.0.21 -> 10.0.0.6:445 SYN\n10.0.0.21 -> 10.0.0.7:445 SYN\n10.0.0.21 -> 10.0.0.8:445 SYN",q:"What is this internal host doing?",o:["Normal file sharing","Scanning for SMB, possible lateral movement","DNS lookups","Backup"],a:1,e:"One workstation touching many servers on 445 is typical lateral movement or discovery."},
 {log:"PermitRootLogin yes\nPasswordAuthentication yes\nPort 22\n(sshd_config)",q:"Best hardening changes?",o:["Leave as is","Disable root login and passwords, use keys, test with sshd -t","Move to port 2222 only","Delete the file"],a:1,e:"Keys only, no root login, then sshd -t before reload. A port change alone is obscurity."}];
 var CH=null;
-function allQ(){var a=[];Object.keys(QUIZ).forEach(function(k){(QUIZ[k]||[]).forEach(function(q){a.push({q:q[0],o:q[1],a:q[2],e:q[3],l:k})})});return a}
+function allQ(){var a=[];Object.keys(QUIZ).forEach(function(k){(QUIZ[k]||[]).forEach(function(q,i){a.push({q:q[0],o:q[1],a:q[2],e:q[3],l:k,key:k+':'+i})})});return a}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
-function chStart(mode){var items=mode==='drill'?shuf(DRILLS.map(function(d){return{q:d.q,o:d.o,a:d.a,e:d.e,log:d.log}})):shuf(allQ()).slice(0,10);CH={mode:mode,items:items,i:0,score:0,miss:[],t:mode==='drill'?45:20,sel:null};chShow()}
+function chStart(mode){var items=mode==='drill'?shuf(DRILLS.map(function(d,n){return{q:d.q,o:d.o,a:d.a,e:d.e,log:d.log,key:'drill:'+n}})):shuf(allQ()).slice(0,10);CH={mode:mode,items:items,i:0,score:0,miss:[],t:mode==='drill'?45:20,sel:null};chShow()}
 function chTick(){if(!CH||CH.sel!=null)return;CH.t--;var el=document.getElementById('chT');if(el)el.textContent=CH.t+'s';if(CH.t<=0){chAnswer(-1)}}
 var chTimer=null;
 function chShow(){
@@ -3555,13 +3557,13 @@ function chShow(){
   w.innerHTML='<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>'+(CH.mode==='drill'?'Log drill':'Challenge')+' '+(CH.i+1)+' of '+CH.items.length+'</h2><p>Time left: <b id="chT" role="timer">'+CH.t+'s</b>. No hints. Score so far '+CH.score+'.</p>'+(it.log?'<pre class="drilllog" tabindex="0" aria-label="Log excerpt">'+esc(it.log)+'</pre>':'')+'<p><b>'+esc(it.q)+'</b></p><div id="chO">'+it.o.map(function(o,k){return '<button class="btn" type="button" style="display:block;width:100%;text-align:left;margin:6px 0" data-cho="'+k+'">'+esc(o)+'</button>'}).join('')+'</div><div id="chF" aria-live="polite"></div>';
   chTimer=setInterval(chTick,1000);
 }
-function chAnswer(k){var it=CH.items[CH.i];if(CH.sel!=null)return;CH.sel=k;clearInterval(chTimer);var ok=k===it.a;if(ok)CH.score++;else CH.miss.push(it);
+function chAnswer(k){var it=CH.items[CH.i];if(CH.sel!=null)return;CH.sel=k;clearInterval(chTimer);var ok=k===it.a;if(ok)CH.score++;else{CH.miss.push(it);if(it.key)revAdd(it.key)}
   var bs=document.querySelectorAll('#chO button');bs.forEach(function(b,j){b.disabled=true;if(j===it.a)b.style.outline='2px solid #2fae66';else if(j===k)b.style.outline='2px solid #e5484d'});
   document.getElementById('chF').innerHTML='<p><b>'+(k<0?'Time is up. ':ok?'Correct. ':'Not quite. ')+'</b>'+esc(it.e)+'</p><button class="btn" type="button" data-chn="1">'+(CH.i+1>=CH.items.length?'See result':'Next')+'</button>';var n=document.querySelector('[data-chn]');if(n)n.focus()}
 function exportText(){var tot=0,vis=0,out=[];LESSONS.forEach(function(L){var s=(seen[L.id]||[]).length;tot+=L.steps.length;vis+=s;out.push(L.name+': '+s+'/'+L.steps.length+' steps'+(lessonDone()[L.id]?' · quiz done':''))});
   return 'OpsLens progress report\nDate: '+new Date().toISOString().slice(0,10)+'\nSteps explored: '+vis+'/'+tot+' ('+(tot?Math.round(vis/tot*100):0)+'%)\nQuizzes completed: '+Object.keys(lessonDone()).length+'/'+LESSONS.length+'\nStreak: '+streakDays()+' days\n\n'+out.join('\n')}
 function trackCheatHTML(id){var T=TRACKS.filter(function(t){return t.id===id})[0];return '<h2>'+esc(T.name)+' · combined cheat sheet</h2>'+T.ids.map(function(i){var L=LESSONS.filter(function(x){return x.id===i})[0];return L?'<section>'+cheatHTML(L)+'</section>':''}).join('')}
-function toolsOpen(){ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Practice and tools</h2><p>Test yourself, export your progress or get a cheat sheet for a whole track.</p><div style="display:grid;gap:8px"><button class="btn" type="button" data-chs="quiz">Challenge: 10 random questions, 20 seconds each, no hints</button><button class="btn" type="button" data-chs="drill">Log drills: 7 blue-team scenarios</button><button class="btn" type="button" data-bf="1">Break and fix: 9 broken setups to diagnose</button><button class="btn" type="button" id="expBtn">Progress report</button><button class="btn" type="button" data-weak="1">Weak topics</button><div><label>Track cheat sheet <select id="trkSel" aria-label="Choose a track">'+TRACKS.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'</option>'}).join('')+'</select></label> <button class="btn" type="button" id="trkBtn">Open</button></div></div>','Practice and tools')}
+function toolsOpen(){ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Practice and tools</h2><p>Test yourself, export your progress or get a cheat sheet for a whole track.</p><div style="display:grid;gap:8px"><button class="btn" type="button" data-chs="quiz">Challenge: 10 random questions, 20 seconds each, no hints</button><button class="btn" type="button" data-chs="drill">Log drills: 7 blue-team scenarios</button><button class="btn" type="button" data-bf="1">Break and fix: 12 broken setups to diagnose</button><button class="btn" type="button" id="expBtn">Progress report</button><button class="btn" type="button" data-weak="1">Weak topics</button><div><label>Track cheat sheet <select id="trkSel" aria-label="Choose a track">'+TRACKS.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'</option>'}).join('')+'</select></label> <button class="btn" type="button" id="trkBtn">Open</button></div></div>','Practice and tools')}
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.tools){toolsOpen();return}
   if(d.chs){chStart(d.chs);return}
@@ -3806,6 +3808,39 @@ var BF=[
       [/^systemctl reload nginx$|^nginx -s reload$/,'nginx reloaded. Now serving the new certificate.']],
  hints:['The curl error says the certificate has expired. Confirm the date with openssl or certbot certificates.','Renew it with certbot. Then think: does nginx pick up the new file on its own?','certbot renew, then systemctl reload nginx. Afterwards enable the timer so it never repeats: systemctl enable --now certbot.timer.'],
  why:'A forgotten renewal is one of the most common real outages. Two steps: get the new certificate, then reload the server so it uses it. The lasting fix is automation (certbot.timer or your platform) plus an alert about 30 days before expiry.'}
+,{id:'ans',name:'Ansible play fails with permission denied',tag:'Ansible',sym:'Your playbook installs nginx on the web servers, but the run stops with a permission error on the install task. The servers are reachable.',
+ cmds:[
+ [/^cat site\.ya?ml$/,'- hosts: web\n  tasks:\n    - name: Install nginx\n      ansible.builtin.apt:\n        name: nginx\n        state: present'],
+ [/^ansible web -m ping$|^ansible all -m ping$/,'web1 | SUCCESS => {"ping": "pong"}'],
+ [/^ansible-playbook site\.ya?ml --syntax-check$/,'playbook: site.yml  (syntax is fine)'],
+ [/^ansible-playbook site\.ya?ml$/,'TASK [Install nginx] ******\nfatal: [web1]: FAILED! => {"msg": "E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)"}']],
+ fix:[[/^(sed -i .*become.*site\.ya?ml|nano site\.ya?ml|vim? site\.ya?ml)$/,'site.yml now has "become: true" under the play'],
+      [/^ansible-playbook site\.ya?ml$/,'TASK [Install nginx] ******\nchanged: [web1]\nPLAY RECAP: web1 ok=2 changed=1 failed=0']],
+ fixOrder:1,
+ hints:['Run the playbook and read the failed task message.','Permission denied on a dpkg lock means the task ran as a normal user. Installing packages needs root.','Add become: true to the play (under hosts: web), then run the playbook again.'],
+ why:'Ansible connects as your normal user. Tasks that change the system, like installing packages, need privilege escalation: become: true. Ping succeeding only proves the connection works, not the permissions. Put become on the play or the single task that needs it, not everywhere.'},
+{id:'iam',name:'AWS AccessDenied on upload',tag:'IAM',sym:'A script using the dev-bot user fails to upload a file to the acme-reports bucket with AccessDenied. Give it exactly the access it needs and no more.',
+ cmds:[
+ [/^aws sts get-caller-identity$/,'{"UserId":"AIDAEXAMPLE","Account":"123456789012","Arn":"arn:aws:iam::123456789012:user/dev-bot"}'],
+ [/^aws s3 cp report\.csv s3:\/\/acme-reports\/$/,'upload failed: An error occurred (AccessDenied): User arn:aws:iam::123456789012:user/dev-bot is not authorized to perform: s3:PutObject on resource: "arn:aws:s3:::acme-reports/report.csv" because no identity-based policy allows the s3:PutObject action'],
+ [/^aws iam list-attached-user-policies --user-name dev-bot$/,'AttachedPolicies: AmazonS3ReadOnlyAccess'],
+ [/^aws iam list-user-policies --user-name dev-bot$/,'PolicyNames: []'],
+ [/^aws iam attach-user-policy --user-name dev-bot --policy-arn \S*AmazonS3FullAccess$/,'That would work, but dev-bot could then delete every bucket in the account. Too much. Write a policy for one action on one bucket instead.']],
+ fix:[[/^aws iam put-user-policy --user-name dev-bot --policy-name \S+ --policy-document file:\/\/\S+\.json$/,'Policy attached (s3:PutObject on arn:aws:s3:::acme-reports/*)\nupload: ./report.csv to s3://acme-reports/report.csv']],
+ hints:['The error names the user, the action and the resource. Read all three.','dev-bot has only read access. It needs s3:PutObject on the acme-reports bucket.','Do not attach AmazonS3FullAccess. Save a small JSON policy and run aws iam put-user-policy --user-name dev-bot --policy-name reports-write --policy-document file://reports-write.json'],
+ why:'AccessDenied messages tell you the exact action and resource that is missing. Least privilege means granting only that: s3:PutObject on arn:aws:s3:::acme-reports/*. Broad managed policies make the error go away but leave a large blast radius if the key leaks. Better still: use a role with short-lived credentials instead of a long-lived user key.'},
+{id:'bad502',name:'502 Bad Gateway',tag:'Linux',sym:'The site returns 502 Bad Gateway. nginx is up, but the app behind it is not answering. Find out why and get it running.',
+ cmds:[
+ [/^curl -I http:\/\/localhost$/,'HTTP/1.1 502 Bad Gateway\nServer: nginx'],
+ [/^tail( -n? ?\d+)? \/var\/log\/nginx\/error\.log$|^cat \/var\/log\/nginx\/error\.log$/,'connect() failed (111: Connection refused) while connecting to upstream, upstream: "http://127.0.0.1:3000/"'],
+ [/^systemctl status app$/,'● app.service\n   Active: failed (Result: exit-code) since 3 minutes ago'],
+ [/^(journalctl -u app( -n \d+)?( --no-pager)?|journalctl -xeu app)$/,'app[1204]: Error: DATABASE_URL is not set\napp[1204]: process exited with code 1'],
+ [/^ss -tlnp$/,'LISTEN 0 511 0.0.0.0:80 users:(("nginx",pid=801))\n(nothing is listening on port 3000)'],
+ [/^cat \/etc\/app\.env$/,'PORT=3000\n(no DATABASE_URL line)']],
+ fix:[[/^(echo .*DATABASE_URL=.* >> \/etc\/app\.env|nano \/etc\/app\.env|vim? \/etc\/app\.env)$/,'/etc/app.env now has DATABASE_URL'],
+      [/^systemctl restart app$|^systemctl start app$/,'app started. Active: active (running), listening on :3000\n(curl -I http://localhost now returns 200)']],
+ hints:['502 means nginx is fine but its upstream failed. The nginx error log names the upstream.','Connection refused on 127.0.0.1:3000 means the app is not running. Ask why: systemctl status app, then journalctl -u app.','The app exits because DATABASE_URL is not set. Add it to /etc/app.env, then systemctl restart app.'],
+ why:'A 502 is the proxy telling you the backend did not give a valid answer. Work from the edge inward: proxy log, then the app service, then the app log. Keep real secrets like database passwords in a protected env file or a secret manager, with tight permissions, never typed on a shared shell where history can store them.'}
 ];
 var BFST=null;
 function bfDone(){return lsGet('fix',{})}
@@ -3832,7 +3867,7 @@ function bfRun(v){
   var s=S.s,out=null,i;S.log.push('$ '+v);
   if(v==='help'){out='Try commands a real admin would use to look around (status, logs, describe, df, ss ...). Use Hint if you are stuck.'}
   else{
-    for(i=0;i<s.fix.length&&out==null;i++){if(s.fix[i][0].test(v)){S.fixed[i]=1;out=s.fix[i][1]}}
+    for(i=0;i<s.fix.length&&out==null;i++){if(s.fix[i][0].test(v)&&(!s.fixOrder||i===0||S.fixed[i-1])){S.fixed[i]=1;out=s.fix[i][1]}}
     for(i=0;i<s.cmds.length&&out==null;i++){if(s.cmds[i][0].test(v))out=s.cmds[i][1]}
   }
   if(out==null)out='Nothing useful comes from that here. Look at the symptom, then check status and logs first.';
@@ -3850,7 +3885,14 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
   if(d.bfh&&BFST){if(BFST.hint<BFST.s.hints.length){BFST.log.push('Hint: '+BFST.s.hints[BFST.hint],'');BFST.hint++}bfShow();return}
   if(d.bfx&&BFST){BFST.shown=true;bfShow();return}
 });
-var _rhbf=renderHome;renderHome=function(){_rhbf();var h=document.querySelector('#home .hextra');if(h&&!h.querySelector('[data-bf]'))h.insertAdjacentHTML('beforeend','<button class="btn" type="button" data-bf="1">Break and fix</button>')};
+function bfSecHTML(){
+  var dn=bfDone(),n=Object.keys(dn).length,pct=Math.round(n/BF.length*100);
+  return '<div class="socbox bfsec" id="bfsec"><b>Break and fix</b><span>Real things break. Each scenario gives you a symptom and a practice terminal. Diagnose the cause with the commands an admin would use, then fix it. '+n+' of '+BF.length+' solved.</span><div class="term-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div><div class="nugrid">'+BF.map(function(x){return '<div class="nu"><span class="nu-t">'+esc(x.tag)+(dn[x.id]?' · Solved ✓':'')+'</span><b>'+esc(x.name)+'</b><span>'+esc(x.sym.split('. ')[0].replace(/\.$/,'')+'.')+'</span><button class="btn go" type="button" data-bfs="'+x.id+'"><span>'+(dn[x.id]?'Try again':'Start')+'</span><span aria-hidden="true">→</span></button></div>'}).join('')+'</div></div>'}
+var _rhbf=renderHome;renderHome=function(){_rhbf();var h=document.querySelector('#home');if(!h)return;
+  var ex=h.querySelector('.hextra');if(ex&&!ex.querySelector('[data-bfgo]'))ex.insertAdjacentHTML('beforeend','<button class="btn" type="button" data-bfgo="1">Break and fix ('+Object.keys(bfDone()).length+'/'+BF.length+')</button>');
+  if(!h.querySelector('.bfsec')){var dv=h.querySelector('.devbox')||h.querySelector('.socbox');if(dv)dv.insertAdjacentHTML('beforebegin',bfSecHTML())}};
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-bfgo]');if(!t)return;var x=document.getElementById('bfsec');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})});
+var _ovcbf=ovClose;ovClose=function(){_ovcbf();var x=document.getElementById('bfsec');if(x){x.outerHTML=bfSecHTML()}var g=document.querySelector('[data-bfgo]');if(g)g.textContent='Break and fix ('+Object.keys(bfDone()).length+'/'+BF.length+')'};
 
 try{renderNav2()}catch(e){}
 try{if(hmOn)renderHome();else if(cur&&$('#card'))renderCard()}catch(e){}
