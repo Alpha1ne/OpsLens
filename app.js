@@ -3563,7 +3563,7 @@ function chAnswer(k){var it=CH.items[CH.i];if(CH.sel!=null)return;CH.sel=k;clear
 function exportText(){var tot=0,vis=0,out=[];LESSONS.forEach(function(L){var s=(seen[L.id]||[]).length;tot+=L.steps.length;vis+=s;out.push(L.name+': '+s+'/'+L.steps.length+' steps'+(lessonDone()[L.id]?' · quiz done':''))});
   return 'OpsLens progress report\nDate: '+new Date().toISOString().slice(0,10)+'\nSteps explored: '+vis+'/'+tot+' ('+(tot?Math.round(vis/tot*100):0)+'%)\nQuizzes completed: '+Object.keys(lessonDone()).length+'/'+LESSONS.length+'\nStreak: '+streakDays()+' days\n\n'+out.join('\n')}
 function trackCheatHTML(id){var T=TRACKS.filter(function(t){return t.id===id})[0];return '<h2>'+esc(T.name)+' · combined cheat sheet</h2>'+T.ids.map(function(i){var L=LESSONS.filter(function(x){return x.id===i})[0];return L?'<section>'+cheatHTML(L)+'</section>':''}).join('')}
-function toolsOpen(){ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Practice and tools</h2><p>Test yourself, export your progress or get a cheat sheet for a whole track.</p><div style="display:grid;gap:8px"><button class="btn" type="button" data-chs="quiz">Challenge: 10 random questions, 20 seconds each, no hints</button><button class="btn" type="button" data-chs="drill">Log drills: 7 blue-team scenarios</button><button class="btn" type="button" data-bf="1">Break and fix: 12 broken setups to diagnose</button><button class="btn" type="button" id="expBtn">Progress report</button><button class="btn" type="button" data-weak="1">Weak topics</button><div><label>Track cheat sheet <select id="trkSel" aria-label="Choose a track">'+TRACKS.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'</option>'}).join('')+'</select></label> <button class="btn" type="button" id="trkBtn">Open</button></div></div>','Practice and tools')}
+function toolsOpen(){ovOpen('<button class="btn ov-x" type="button" data-ovx="1">Close</button><h2>Practice and tools</h2><p>Test yourself, export your progress or get a cheat sheet for a whole track.</p><div style="display:grid;gap:8px"><button class="btn" type="button" data-chs="quiz">Challenge: 10 random questions, 20 seconds each, no hints</button><button class="btn" type="button" data-chs="drill">Log drills: 7 blue-team scenarios</button><button class="btn" type="button" data-bf="1">Break and fix: 26 broken setups to diagnose</button><button class="btn" type="button" id="expBtn">Progress report</button><button class="btn" type="button" data-weak="1">Weak topics</button><div><label>Track cheat sheet <select id="trkSel" aria-label="Choose a track">'+TRACKS.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'</option>'}).join('')+'</select></label> <button class="btn" type="button" id="trkBtn">Open</button></div></div>','Practice and tools')}
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.tools){toolsOpen();return}
   if(d.chs){chStart(d.chs);return}
@@ -3755,7 +3755,7 @@ var BF=[
       [/^systemctl start nginx$/,'nginx started. Active: active (running)']],
  hints:['Read the real error with journalctl -xeu nginx, not just the status line.','The error is Address already in use on port 80. Another program already listens there. ss -tlnp shows which one.','apache2 owns port 80. Stop it (and disable it so the reboot does not repeat this): systemctl disable --now apache2, then systemctl start nginx.'],
  why:'Two services cannot listen on the same port. nginx -t passes because the config is fine; the problem is the port, which only the log and ss reveal. Always read the service log first. Then decide which program should own the port, and disable the other so it does not come back after the next reboot.'},
-{id:'ssh',name:'SSH key refused',tag:'Linux',sym:'You added your public key to the server, but ssh still asks for a password or says Permission denied (publickey). Fix it on the server.',
+{id:'ssh',name:'SSH key refused (server side)',tag:'SSH',sym:'You added your public key to the server, but ssh still asks for a password or says Permission denied (publickey). Fix it on the server.',
  cmds:[
  [/^ssh -v alice@server( -i \S+)?$/,'debug1: Offering public key: /home/me/.ssh/id_ed25519\ndebug1: Authentications that can continue: publickey,password\nalice@server: Permission denied (publickey).'],
  [/^(tail|cat|grep.*) \/var\/log\/auth\.log.*$|^journalctl -u ssh.*$/,'sshd[2210]: Authentication refused: bad ownership or modes for directory /home/alice/.ssh'],
@@ -3841,6 +3841,161 @@ var BF=[
       [/^systemctl restart app$|^systemctl start app$/,'app started. Active: active (running), listening on :3000\n(curl -I http://localhost now returns 200)']],
  hints:['502 means nginx is fine but its upstream failed. The nginx error log names the upstream.','Connection refused on 127.0.0.1:3000 means the app is not running. Ask why: systemctl status app, then journalctl -u app.','The app exits because DATABASE_URL is not set. Add it to /etc/app.env, then systemctl restart app.'],
  why:'A 502 is the proxy telling you the backend did not give a valid answer. Work from the edge inward: proxy log, then the app service, then the app log. Keep real secrets like database passwords in a protected env file or a secret manager, with tight permissions, never typed on a shared shell where history can store them.'}
+,{id:'sshhost',name:'Remote host identification has changed',tag:'SSH',sym:'ssh to a server you use often now stops with a big warning, "REMOTE HOST IDENTIFICATION HAS CHANGED", and refuses to connect.',
+ cmds:[
+ [/^ssh alice@server$/,'@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nIT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!\nOffending ED25519 key in /home/me/.ssh/known_hosts:7\nHost key verification failed.'],
+ [/^ssh-keygen -F server$/,'# Host server found: line 7\nserver ssh-ed25519 AAAAC3Nza...'],
+ [/^cat ticket\.txt$/,'Ticket 482: server was reinstalled on Nov 22.\nNew host key fingerprint (from the console, published on the wiki):\nSHA256:k3Fq9xV0aLw2n7Zt1uP8yQe4RbS6mHdJ5cN0oXvTgIA'],
+ [/^ssh-keygen -lf \/etc\/ssh\/ssh_host_ed25519_key\.pub$/,'256 SHA256:k3Fq9xV0aLw2n7Zt1uP8yQe4RbS6mHdJ5cN0oXvTgIA root@server (ED25519)'],
+ [/^ssh -o StrictHostKeyChecking=no alice@server$/,'That connects, but it turns off the very check that protects you. Do not do this. Verify the fingerprint instead.']],
+ fix:[[/^ssh-keygen -R server$/,'Host server found: line 7\n/home/me/.ssh/known_hosts updated.'],
+      [/^ssh alice@server$/,'The authenticity of host \'server\' can\'t be established.\nED25519 key fingerprint is SHA256:k3Fq9xV0aLw2n7Zt1uP8yQe4RbS6mHdJ5cN0oXvTgIA.\nThis matches the fingerprint in ticket 482. Typed yes.\nWelcome to server.']],
+ fixOrder:1,
+ hints:['The warning means the key the server shows is different from the one saved in known_hosts line 7. Ask why before you do anything.','Read ticket.txt: the server was reinstalled, so a new host key is expected. Compare its fingerprint with the one published.','Remove the old entry with ssh-keygen -R server, then connect again and check the fingerprint it shows against the ticket before you answer yes.'],
+ why:'Host keys prove you are talking to the real server. A changed key has two possible causes: a harmless rebuild, or a man-in-the-middle attack. Never just delete the entry. First confirm the new fingerprint through another trusted route (console, ticket, wiki). Then remove the old line and accept the new key. Turning off StrictHostKeyChecking removes the protection for good.'},
+{id:'sshrefused',name:'ssh: Connection refused',tag:'SSH',sym:'ssh alice@server says "Connection refused". The server answers ping. You are on the VM console, since SSH itself is down.',
+ cmds:[
+ [/^ssh alice@server$/,'ssh: connect to host server port 22: Connection refused'],
+ [/^ping -c ?\d+ server$|^ping server$/,'64 bytes from server: icmp_seq=1 ttl=64 time=0.4 ms (the host is up)'],
+ [/^(ss|netstat) -(tlnp|tulpn|ltnp|plnt|tlpn)( \| grep :?22)?$/,'(nothing is listening on port 22)'],
+ [/^systemctl status ssh(d)?$/,'● ssh.service - OpenBSD Secure Shell server\n   Loaded: loaded (disabled)\n   Active: inactive (dead)'],
+ [/^ufw status$/,'Status: inactive'],
+ [/^nc -zv server 22$/,'nc: connect to server port 22 (tcp) failed: Connection refused']],
+ fix:[[/^systemctl (enable --now|start) ssh(d)?$/,'ssh started. Active: active (running), listening on 0.0.0.0:22\n(ssh alice@server now connects)']],
+ hints:['Refused is not the same as timed out. Refused means the host answered but nothing accepts connections on that port (or a firewall rejects).','ss -tlnp shows nothing on port 22, and systemctl status ssh shows it is not running.','Start it and make it start at boot: systemctl enable --now ssh (the service is called sshd on RHEL).'],
+ why:'Connection refused: the machine is reachable, but no program listens on the port. Check the service first (systemctl status, ss -tlnp). Use enable --now so it also survives a reboot. This is why cloud servers need a console as a way back in when SSH breaks.'},
+{id:'sshtimeout',name:'ssh: Connection timed out',tag:'SSH',sym:'ssh alice@server hangs and ends with "Connection timed out". The VM is running. You are on the VM console.',
+ cmds:[
+ [/^ssh alice@server$/,'ssh: connect to host server port 22: Connection timed out'],
+ [/^nc -zv -w ?\d+ server 22$/,'nc: connect to server port 22 (tcp) timed out: Operation now in progress'],
+ [/^(ss|netstat) -(tlnp|tulpn|ltnp|plnt|tlpn)( \| grep :?22)?$/,'LISTEN 0 128 0.0.0.0:22 users:(("sshd",pid=612))\n(sshd is running and listening)'],
+ [/^systemctl status ssh(d)?$/,'Active: active (running)'],
+ [/^ufw status( verbose)?$/,'Status: active\nDefault: deny (incoming), allow (outgoing)\n(no rule allows port 22)'],
+ [/^iptables -L -n$/,'(managed by ufw: see ufw status)']],
+ fix:[[/^ufw allow (22(\/tcp)?|ssh|OpenSSH)$/,'Rule added\n(ssh alice@server now connects)']],
+ hints:['Timed out means packets are being silently dropped, usually by a firewall, not refused by the server.','sshd is running and listening, so the service is fine. Check the firewall on the host: ufw status.','The default is deny incoming and no rule allows port 22. Add it: ufw allow 22/tcp.'],
+ why:'Timeout = silent drop (firewall or security group). Refused = reachable but no listener. Check both layers: the host firewall (ufw, firewalld) and, in the cloud, the security group or network ACL. Always add the SSH rule before enabling a firewall on a remote machine, or you lock yourself out.'},
+{id:'sshkeyperm',name:'Private key permissions too open',tag:'SSH',sym:'Key-based login fails on your laptop with "UNPROTECTED PRIVATE KEY FILE" and then falls back to Permission denied. The server is fine.',
+ cmds:[
+ [/^ssh -i ~\/\.ssh\/id_ed25519 alice@server$/,'@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nPermissions 0644 for \'/home/me/.ssh/id_ed25519\' are too open.\nThis private key will be ignored.\nalice@server: Permission denied (publickey).'],
+ [/^ls -l ~\/\.ssh$|^ls -la ~\/\.ssh$/,'-rw-r--r-- 1 me me 411 id_ed25519\n-rw-r--r-- 1 me me  98 id_ed25519.pub'],
+ [/^ls -ld ~\/\.ssh$/,'drwx------ 2 me me 4096 /home/me/.ssh']],
+ fix:[[/^chmod 600 ~\/\.ssh\/id_ed25519$/,'mode of id_ed25519 is now 0600 (-rw-------)'],
+      [/^ssh -i ~\/\.ssh\/id_ed25519 alice@server$/,'Welcome to server. (logged in with the key, no password)']],
+ fixOrder:1,
+ hints:['The warning is printed by the ssh client on your own machine, before it even talks to the server.','Other users can read your private key (mode 644), so ssh refuses to use it.','chmod 600 ~/.ssh/id_ed25519, then try again.'],
+ why:'A private key must be readable only by you (600). If others can read it, they could copy it and become you, so ssh ignores it. Client-side problem, client-side fix. The .pub file can stay 644. Compare with the server-side version of this problem, where authorized_keys or ~/.ssh had wrong modes.'},
+{id:'sshmany',name:'Too many authentication failures',tag:'SSH',sym:'ssh alice@server fails with "Too many authentication failures" before you can even type a password. Your correct key is in ~/.ssh.',
+ cmds:[
+ [/^ssh alice@server$/,'Received disconnect from server port 22:2: Too many authentication failures\nDisconnected from server port 22'],
+ [/^ssh-add -l$/,'256 SHA256:aaa... work-github (ED25519)\n256 SHA256:bbb... old-laptop (ED25519)\n3072 SHA256:ccc... aws-prod (RSA)\n256 SHA256:ddd... gitlab (ED25519)\n256 SHA256:eee... test-vm (ED25519)\n256 SHA256:fff... alice-server (ED25519)'],
+ [/^ssh -v alice@server$/,'debug1: Offering public key: work-github\ndebug1: Offering public key: old-laptop\ndebug1: Offering public key: aws-prod\ndebug1: Offering public key: gitlab\ndebug1: Offering public key: test-vm\nReceived disconnect: Too many authentication failures'],
+ [/^grep -i maxauthtries \/etc\/ssh\/sshd_config$/,'#MaxAuthTries 6 (default)'],
+ [/^ls ~\/\.ssh$/,'id_ed25519_server  id_ed25519_server.pub  known_hosts  config']],
+ fix:[[/^ssh -o IdentitiesOnly=yes -i ~\/\.ssh\/id_ed25519_server alice@server$|^ssh -i ~\/\.ssh\/id_ed25519_server -o IdentitiesOnly=yes alice@server$/,'debug1: Offering public key: id_ed25519_server\nAuthenticated. Welcome to server.']],
+ hints:['The server counts every key your client offers. After 6 failed tries it hangs up.','ssh-add -l shows six keys loaded in your agent. The right key (alice-server) is the sixth, so it is never reached.','Offer only the right key: ssh -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519_server alice@server. To make it permanent, put IdentityFile and IdentitiesOnly yes in ~/.ssh/config.'],
+ why:'ssh tries every key from your agent first, in order. Servers stop after MaxAuthTries (default 6) failed attempts. IdentitiesOnly yes with an explicit IdentityFile stops the agent flooding the server. Do not raise MaxAuthTries on the server, because that helps attackers guess more.'},
+{id:'sshnokey',name:'Key login fails: key not installed',tag:'SSH',sym:'You generated a key pair and ssh still says Permission denied (publickey), and your keyless login to alice@server never works. Password login is still enabled on the server.',
+ cmds:[
+ [/^ssh alice@server$|^ssh -v alice@server$/,'debug1: Offering public key: /home/me/.ssh/id_ed25519\ndebug1: Authentications that can continue: publickey,password\nalice@server\'s password:'],
+ [/^ssh-keygen -lf ~\/\.ssh\/id_ed25519\.pub$/,'256 SHA256:Qk7mP2... me@laptop (ED25519)'],
+ [/^ssh alice@server cat ~\/\.ssh\/authorized_keys$/,'ssh-ed25519 AAAAC3...  alice@old-laptop\n(the key from me@laptop is not in the file)'],
+ [/^ls -l ~\/\.ssh$/,'-rw------- 1 me me 411 id_ed25519\n-rw-r--r-- 1 me me  98 id_ed25519.pub']],
+ fix:[[/^ssh-copy-id -i ~\/\.ssh\/id_ed25519(\.pub)? alice@server$/,'Number of key(s) added: 1\nNow try logging into the machine, with: ssh \'alice@server\''],
+      [/^ssh alice@server$/,'(no password asked) Welcome to server.']],
+ fixOrder:1,
+ hints:['A key pair on your laptop is useless until the public half is on the server.','The server authorized_keys holds only the old laptop key, not your new one.','ssh-copy-id -i ~/.ssh/id_ed25519.pub alice@server (it asks for the password once), then ssh again.'],
+ why:'Keyless login works like this: the server keeps your public key in ~/.ssh/authorized_keys and challenges your client to prove it holds the private key. ssh-copy-id appends the key with the right modes. Afterwards you can set PasswordAuthentication no on the server. Do that only after you have confirmed key login works.'},
+{id:'sshroot',name:'Root login denied',tag:'SSH',sym:'ssh root@server keeps saying "Permission denied, please try again" even with the right root password.',
+ cmds:[
+ [/^ssh root@server$/,'root@server\'s password:\nPermission denied, please try again.'],
+ [/^grep -i permitrootlogin \/etc\/ssh\/sshd_config$/,'PermitRootLogin no'],
+ [/^(tail|grep).*\/var\/log\/auth\.log.*$/,'sshd[3101]: User root from 192.168.1.20 not allowed because none of user\'s groups are listed in AllowGroups\nsshd[3101]: Failed password for invalid user root'],
+ [/^sed -i .*PermitRootLogin (yes|prohibit-password).*sshd_config$/,'That would let you in, but root is the most attacked account on the internet. Prefer a normal user with sudo and keep root login off.']],
+ fix:[[/^ssh alice@server$/,'alice@server\'s password: ... Welcome to server.'],
+      [/^-i$|^su -$|^sudo -i$/,'root@server:~#   (you now have root, and sudo logged who did it)']],
+ fixOrder:1,
+ hints:['This is the setting working as designed: PermitRootLogin no.','Do not turn it on. Log in as your normal user instead.','ssh alice@server, then sudo -i when you need root.'],
+ why:'Disabling direct root login is a core hardening step. Every attacker tries "root" first, and a shared root account gives you no audit trail. A named user plus sudo means every admin action is logged against a person.'},
+{id:'sshconf',name:'sshd will not restart after a config edit',tag:'SSH',sym:'You edited /etc/ssh/sshd_config to disable passwords. Now systemctl restart ssh fails. Your current session is still open, so do not close it.',
+ cmds:[
+ [/^systemctl restart ssh(d)?$/,'Job for ssh.service failed because the control process exited with error code.\nSee "systemctl status ssh.service" and "journalctl -xeu ssh.service" for details.'],
+ [/^sshd -t$/,'/etc/ssh/sshd_config line 14: Bad configuration option: PasswordAuthenication\n/etc/ssh/sshd_config: terminating, 1 bad configuration options'],
+ [/^grep -n -i password \/etc\/ssh\/sshd_config$/,'14:PasswordAuthenication no'],
+ [/^systemctl status ssh(d)?$/,'Active: failed\nsshd: /etc/ssh/sshd_config line 14: Bad configuration option: PasswordAuthenication']],
+ fix:[[/^sed -i .*PasswordAuthentication.*\/etc\/ssh\/sshd_config$|^nano \/etc\/ssh\/sshd_config$|^vim? \/etc\/ssh\/sshd_config$/,'line 14 now reads: PasswordAuthentication no'],
+      [/^sshd -t$/,'(no output means the configuration is valid)'],
+      [/^systemctl (restart|reload) ssh(d)?$/,'ssh restarted. Active: active (running)']],
+ fixOrder:1,
+ hints:['sshd -t tests the config without touching the running service. Always run it before a restart.','Line 14 has a typo: PasswordAuthenication (extra "e").','Fix the spelling, run sshd -t until it prints nothing, then restart.'],
+ why:'A bad sshd_config means sshd will not come back after a restart, and if you close your session you are locked out. Safe routine: keep one session open, edit, run sshd -t, restart, then test a second new login before closing the first.'},
+{id:'script',name:'Script says Permission denied',tag:'Linux',sym:'You wrote deploy.sh, but ./deploy.sh answers "Permission denied". You own the file.',
+ cmds:[
+ [/^\.\/deploy\.sh$/,'bash: ./deploy.sh: Permission denied'],
+ [/^ls -l deploy\.sh$/,'-rw-r--r-- 1 alice alice 212 Nov 18 09:10 deploy.sh'],
+ [/^bash deploy\.sh$/,'deploying... ok\n(this works, but it only avoids the real problem: the file is not executable)'],
+ [/^mount \| grep -E "noexec"$/,'(no noexec mounts here)']],
+ fix:[[/^chmod (\+x|u\+x|755|700) deploy\.sh$/,'mode changed to -rwxr-xr-x'],
+      [/^\.\/deploy\.sh$/,'deploying... done']],
+ fixOrder:1,
+ hints:['ls -l shows the permission bits. Look for x.','The file is -rw-r--r--: nobody has execute permission.','chmod +x deploy.sh, then run ./deploy.sh again.'],
+ why:'Running a file directly needs the execute bit. Reading it with bash deploy.sh works around that. If chmod +x does not help, check for a noexec mount option (common on /tmp) or a bad shebang line.'},
+{id:'cron',name:'Cron job never runs',tag:'Linux',sym:'A backup script works when you run it by hand, but the cron job set to run every minute does nothing. No backup files appear.',
+ cmds:[
+ [/^crontab -l$/,'* * * * * backup.sh'],
+ [/^(grep CRON \/var\/log\/syslog.*|journalctl -u cron( -n \d+)?( --no-pager)?)$/,'CRON[2201]: (alice) CMD (backup.sh)\nCRON[2200]: (alice) MAIL (mailed 1 byte of output)\n/bin/sh: 1: backup.sh: not found'],
+ [/^which backup\.sh$/,'/home/alice/bin/backup.sh  (found only because your shell PATH includes ~/bin)'],
+ [/^ls -l \/home\/alice\/bin\/backup\.sh$|^ls -l \/home\/alice\/backup\.sh$/,'-rwxr-xr-x 1 alice alice 340 backup.sh'],
+ [/^echo \$PATH$/,'/home/alice/bin:/usr/local/bin:/usr/bin:/bin\n(cron uses only /usr/bin:/bin)']],
+ fix:[[/^crontab -e$|^echo .*\/home\/alice\/bin\/backup\.sh.*\| crontab -$/,'crontab updated:\n* * * * * /home/alice/bin/backup.sh >> /home/alice/backup.log 2>&1\n(the next minute the backup file appears)']],
+ hints:['Cron writes what it ran to the system log. Look there.','The log says backup.sh: not found. Cron does not use your login PATH.','Edit the job (crontab -e) and use the full path /home/alice/bin/backup.sh. Also send output to a log file.'],
+ why:'Cron runs with a tiny environment and a short PATH, no profile files. Use absolute paths for the command and for anything it opens, and redirect output (>> file 2>&1) so errors are not lost. Always read the cron log before guessing.'},
+{id:'load',name:'Server slow: runaway process',tag:'Linux',sym:'The server is very slow, everything lags, and the load average is high. Something is eating the CPU. Find it and stop it safely.',
+ cmds:[
+ [/^uptime$/,'load average: 8.21, 7.90, 6.12   (this machine has 2 CPUs)'],
+ [/^top -bn1( \| head( -\d+)?)?$/,'  PID USER   %CPU %MEM COMMAND\n 4821 alice  99.8  2.1 python3\n  912 mysql   1.2  9.4 mysqld\n  801 root    0.3  0.1 nginx'],
+ [/^ps aux --sort=-%cpu \| head( -\d+)?$/,'alice 4821 99.8 2.1 python3 report.py --loop'],
+ [/^ps -fp 4821$/,'alice 4821 4790 python3 report.py --loop   (started by a test script and left running)'],
+ [/^ls -l \/proc\/4821\/cwd$/,'/proc/4821/cwd -> /home/alice/tests']],
+ fix:[[/^(kill( -(15|TERM))? 4821|pkill( -f)? report\.py|kill -(9|KILL) 4821)$/,'process 4821 ended. load average falling: 3.1, 6.8, 6.0']],
+ hints:['uptime says the load is far above the number of CPUs. top or ps sorted by CPU shows who is responsible.','PID 4821, python3 report.py --loop, at 99.8% CPU. It is not a system service; it is a test script left running.','kill 4821 (the polite signal). Use kill -9 only if it ignores that.'],
+ why:'kill sends SIGTERM, which lets the program clean up. kill -9 (SIGKILL) cannot be caught and gives no clean-up, so it is the last resort. Always check what the process is before killing it, and find out why it was running (here: a forgotten loop), so it does not return.'},
+{id:'oom',name:'Process killed: out of memory',tag:'Linux',sym:'A Java service keeps vanishing with no error in its own log. The server has 2 GB of RAM and no swap.',
+ cmds:[
+ [/^(dmesg|journalctl -k)( -T)?( \| grep -i (oom|"?killed"?|"out of memory"))?$/,'Out of memory: Killed process 913 (java) total-vm:3412000kB, anon-rss:1710000kB'],
+ [/^free -h$/,'              total   used   free\nMem:          1.9Gi  1.8Gi   40Mi\nSwap:            0B     0B     0B'],
+ [/^swapon --show$/,'(empty: no swap configured)'],
+ [/^ps aux --sort=-%mem \| head( -\d+)?$/,'alice 913 80.1 java -Xmx3g -jar app.jar\n(the heap limit is 3g on a 2g machine)']],
+ fix:[[/^fallocate -l 2G \/swapfile$/,'(created /swapfile, 2G)'],
+      [/^chmod 600 \/swapfile$/,'(only root can read it)'],
+      [/^mkswap \/swapfile$/,'Setting up swapspace version 1, size = 2 GiB'],
+      [/^swapon \/swapfile$/,'swap is on. free -h now shows Swap: 2.0Gi\n(the service stays up. Note: also lower -Xmx and add the swapfile to /etc/fstab.)']],
+ fixOrder:1,
+ hints:['Kernel messages record who the OOM killer picked.','dmesg shows the java process was killed for using too much memory. free -h shows no swap at all.','Create a swap file: fallocate -l 2G /swapfile, chmod 600, mkswap, swapon, in that order.'],
+ why:'When RAM runs out the kernel kills a process. Swap gives a safety buffer, but it is not the cure: here the java heap (-Xmx3g) is larger than the machine, so lower it or add RAM. Swap files must be mode 600, and need an /etc/fstab line to come back after a reboot.'},
+{id:'expired',name:'Your account has expired',tag:'Linux',sym:'A contractor can no longer log in: ssh says "Your account has expired; please contact your system administrator." The password is right and the account exists.',
+ cmds:[
+ [/^ssh bob@server$/,'Your account has expired; please contact your system administrator.\nConnection closed.'],
+ [/^chage -l bob$/,'Last password change: Aug 01, 2026\nPassword expires: never\nAccount expires: Nov 01, 2026'],
+ [/^passwd -S bob$/,'bob P 08/01/2026 0 99999 7 -1  (the password itself is valid)'],
+ [/^(grep|tail).*\/var\/log\/auth\.log.*$/,'sshd[2210]: pam_unix(sshd:account): account bob has expired (account expired)'],
+ [/^id bob$/,'uid=1002(bob) gid=1002(bob) groups=1002(bob)']],
+ fix:[[/^chage -E -1 bob$|^chage -E 20(2[7-9]|[3-9]\d)-\d\d-\d\d bob$|^usermod -e "?"? bob$/,'Account expiry removed for bob.\n(ssh bob@server works again)']],
+ hints:['Read the exact message: account expired, not password expired.','chage -l bob lists the expiry dates. Account expires: Nov 01, 2026 is already in the past.','Extend it: chage -E -1 bob removes the date (or give a new date with chage -E YYYY-MM-DD bob).'],
+ why:'Linux has two separate expiries: the password (can be reset by the user) and the account (set by an admin, good for contractors). chage shows and changes both. Extend access only after the right person approves it, and prefer a new end date over "never".'},
+{id:'dns',name:'Temporary failure in name resolution',tag:'Linux',sym:'The server can reach the internet by IP address, but names do not resolve: ping example.com says "Temporary failure in name resolution".',
+ cmds:[
+ [/^ping -c ?1 8\.8\.8\.8$/,'64 bytes from 8.8.8.8: icmp_seq=1 ttl=117 time=12 ms  (the network works)'],
+ [/^ping -c ?1 example\.com$/,'ping: example.com: Temporary failure in name resolution'],
+ [/^cat \/etc\/resolv\.conf$/,'nameserver 10.0.0.99'],
+ [/^resolvectl status$/,'Link 2 (eth0)\n  Current DNS Server: 10.0.0.99\n  DNS Servers: 10.0.0.99'],
+ [/^(nslookup|dig) example\.com$/,';; connection timed out; no servers could be reached  (10.0.0.99 does not answer)'],
+ [/^dig @1\.1\.1\.1 example\.com \+short$|^nslookup example\.com 1\.1\.1\.1$/,'203.0.113.50  (this DNS server works)']],
+ fix:[[/^resolvectl dns eth0 (1\.1\.1\.1|8\.8\.8\.8|9\.9\.9\.9)( .*)?$/,'DNS for eth0 set to 1.1.1.1'],
+      [/^ping -c ?1 example\.com$/,'64 bytes from example.com (203.0.113.50): icmp_seq=1 ttl=56 time=18 ms']],
+ fixOrder:1,
+ hints:['Ping by IP works, ping by name fails. The problem is DNS, not the network.','/etc/resolv.conf points to 10.0.0.99, which does not answer. Another DNS server (1.1.1.1) works.','Set a working resolver: resolvectl dns eth0 1.1.1.1, then ping the name again.'],
+ why:'Split the problem: IP works means routing is fine, name fails means DNS. Check which resolver is configured, test it with dig or nslookup, and test a known-good one. In production, fix it in the network config (netplan, NetworkManager, DHCP), because resolvectl changes can be lost on reboot.'}
 ];
 var BFST=null;
 function bfDone(){return lsGet('fix',{})}
@@ -3885,13 +4040,15 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
   if(d.bfh&&BFST){if(BFST.hint<BFST.s.hints.length){BFST.log.push('Hint: '+BFST.s.hints[BFST.hint],'');BFST.hint++}bfShow();return}
   if(d.bfx&&BFST){BFST.shown=true;bfShow();return}
 });
+var BFF='';
 function bfSecHTML(){
-  var dn=bfDone(),n=Object.keys(dn).length,pct=Math.round(n/BF.length*100);
-  return '<div class="socbox bfsec" id="bfsec"><b>Break and fix</b><span>Real things break. Each scenario gives you a symptom and a practice terminal. Diagnose the cause with the commands an admin would use, then fix it. '+n+' of '+BF.length+' solved.</span><div class="term-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div><div class="nugrid">'+BF.map(function(x){return '<div class="nu"><span class="nu-t">'+esc(x.tag)+(dn[x.id]?' · Solved ✓':'')+'</span><b>'+esc(x.name)+'</b><span>'+esc(x.sym.split('. ')[0].replace(/\.$/,'')+'.')+'</span><button class="btn go" type="button" data-bfs="'+x.id+'"><span>'+(dn[x.id]?'Try again':'Start')+'</span><span aria-hidden="true">→</span></button></div>'}).join('')+'</div></div>'}
+  var dn=bfDone(),n=Object.keys(dn).length,pct=Math.round(n/BF.length*100),tg=[];BF.forEach(function(x){if(tg.indexOf(x.tag)<0)tg.push(x.tag)});
+  var chips='<div class="bfchips" role="group" aria-label="Filter by topic">'+['All'].concat(tg).map(function(t){var on=(t==='All'&&!BFF)||t===BFF;return '<button class="btn'+(on?' on':'')+'" type="button" aria-pressed="'+on+'" data-bff="'+(t==='All'?'':esc(t))+'">'+esc(t)+'</button>'}).join('')+'</div>';
+  return '<div class="socbox bfsec" id="bfsec"><b>Break and fix</b><span>Real things break. Each scenario gives you a symptom and a practice terminal. Diagnose the cause with the commands an admin would use, then fix it. '+n+' of '+BF.length+' solved.</span><div class="term-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'+chips+'<div class="nugrid">'+BF.filter(function(x){return !BFF||x.tag===BFF}).map(function(x){return '<div class="nu"><span class="nu-t">'+esc(x.tag)+(dn[x.id]?' · Solved ✓':'')+'</span><b>'+esc(x.name)+'</b><span>'+esc(x.sym.split('. ')[0].replace(/\.$/,'')+'.')+'</span><button class="btn go" type="button" data-bfs="'+x.id+'"><span>'+(dn[x.id]?'Try again':'Start')+'</span><span aria-hidden="true">→</span></button></div>'}).join('')+'</div></div>'}
 var _rhbf=renderHome;renderHome=function(){_rhbf();var h=document.querySelector('#home');if(!h)return;
   var ex=h.querySelector('.hextra');if(ex&&!ex.querySelector('[data-bfgo]'))ex.insertAdjacentHTML('beforeend','<button class="btn" type="button" data-bfgo="1">Break and fix ('+Object.keys(bfDone()).length+'/'+BF.length+')</button>');
   if(!h.querySelector('.bfsec')){var dv=h.querySelector('.devbox')||h.querySelector('.socbox');if(dv)dv.insertAdjacentHTML('beforebegin',bfSecHTML())}};
-document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-bfgo]');if(!t)return;var x=document.getElementById('bfsec');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})});
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('[data-bff]');if(c){BFF=c.dataset.bff;var x0=document.getElementById('bfsec');if(x0){x0.outerHTML=bfSecHTML();var nb=document.querySelector('#bfsec [data-bff].on');if(nb)nb.focus()}return}var t=e.target.closest&&e.target.closest('[data-bfgo]');if(!t)return;var x=document.getElementById('bfsec');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})});
 var _ovcbf=ovClose;ovClose=function(){_ovcbf();var x=document.getElementById('bfsec');if(x){x.outerHTML=bfSecHTML()}var g=document.querySelector('[data-bfgo]');if(g)g.textContent='Break and fix ('+Object.keys(bfDone()).length+'/'+BF.length+')'};
 
 try{renderNav2()}catch(e){}
